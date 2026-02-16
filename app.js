@@ -28,6 +28,7 @@ dbconnect();
 
 
 const User = require("./models/User");
+const Product = require("./models/product");
 
 app.post("/register",async(req,res)=>{
 
@@ -82,17 +83,98 @@ const user = await User.findOne({email});
    const matchPassword = await bcrypt.compare(password,user.password);
    if(!matchPassword)return res.status(400).json({msg:"invalid password"});
 
+   res.status(200).json({
+            msg:"login success"
+        })
 }
-
   catch(error){
 
         console.log(error);
     }
-
-
-
 })
 
+
+
+
+app.post("/add-product", async (req, res) => {
+  try {
+
+    const { userId, productname, price, n_stock } = req.body;
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({ msg: "User not found" });
+    }
+
+    if (user.role !== "admin") {
+      return res.status(403).json({ msg: "Not authorized" });
+    }
+
+    const product = await Product.create({
+      productname,
+      price,
+      n_stock
+    });
+
+    res.status(200).json({ msg: "Product added successfully" });
+
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ msg: "Server error" });
+  }
+});
+
+
+
+app.post ("/find-product", async(req,res)=>{
+
+try{
+const {userId, productname, price, n_stock }=req.body;
+const user = await User.findById(userId);
+if (user.role=="user"){
+const product =await Product.find({
+      productname,
+      price,
+      n_stock
+   });
+   res.status(200).json({ msg:"product founded sucssfuly"})
+}
+}
+  catch(error){
+        console.log(error);
+         res.status(500).json({ msg: "Server error" });
+    }
+})
+
+app.get("/products",async(req,res)=>{
+    try{
+        
+        const {name} = req.body
+        const product = await Product.findOne({name})
+        if(!product) return res.status(404).json({msg:"Product not found"})
+        res.status(200).json({
+            msg:"Product found",
+            data:product
+        })
+    }catch(error){
+        console.log("error creating product")
+    }
+})
+
+app.get("/search",async(req,res)=>{
+    try{
+        const {name} = req.query
+        const product = await Product.findOne({name})
+        if(!product) return res.status(404).json({msg:"Product not found"})
+        res.status(200).json({
+            msg:"Product found",
+            data:product
+        })
+    }catch(error){
+        console.log("error creating product")
+    }
+})
 
 
 
